@@ -21,34 +21,54 @@ The application consists of a **FastAPI** backend (`backend/`) serving canonical
 - **Backend:** FastAPI, Uvicorn, Pydantic v2, PyTorch, HuggingFace Transformers, Captum, SciPy, Pandas.
 - **Deployment:** Docker, Docker Compose, Nginx reverse proxy (`/api/` $\to$ `backend:8000`).
 
-## 4. Directory Structure
-- `data/final/` — Canonical frozen datasets (`PRIMARY_BENCHMARK_ADJUDICATED.csv` $N=1,679$, `TEMPLATE_SENSITIVITY_BENCHMARK.csv` $N=1,957$, `AUXILIARY_MULTIWORD_PROBE.csv` $N=12$, `COMPLETE_2000_ROW_RECONCILIATION.csv` $N=2,000$).
-- `results/runs/scaleup_rerun/` — Canonical experiment outputs, statistical tables, `dashboard_data/`, and publication figures.
-- `results/runs/historical_pilot_200/` — Preserved $N=200$ historical pilot archive.
-- `src/` — Core research pipeline (`data/`, `models/`, `explanations/`, `analysis/`).
-- `backend/` — FastAPI server (`main.py`, `ml_service.py`, `data_service.py`, `schemas.py`, `Dockerfile`).
-- `dashboard/` — 5-page React/Plotly frontend (`src/pages/`, `src/components/PlotlyChart.tsx`, `Dockerfile`, `nginx.conf`).
+## 4. Repository Map
 
-## 5. Docker Setup & Startup Instructions
+| Component | Canonical Path | Description |
+|---|---|---|
+| **Published Research & Final Manuscript** | `research_paper/` | Submitted Typst source (`refined/research_paper_refined.typ`), final PDF/DOCX/MD, BibTeX (`references.bib`), 13-sheet Excel workbook (`expanded_experimental_results.xlsx`), and publication figures |
+| **Canonical Primary Benchmark ($N=1,679$)** | `data/final/PRIMARY_BENCHMARK_ADJUDICATED.csv` | Frozen primary dataset: `1,005` spelling-error, `362` synonym-substitution, and `312` valid-word context pairs (`COMPLETE_2000_ROW_RECONCILIATION.csv` documents `2,000 -> 1,969 -> 1,679` filtering) |
+| **Supplementary Benchmarks** | `data/final/TEMPLATE_SENSITIVITY_BENCHMARK.csv`, `data/final/AUXILIARY_MULTIWORD_PROBE.csv` | Separate secondary cohorts: $N=1,957$ template-sensitivity set (`1,679 + 278` template variants) and $N=12$ auxiliary multiword agreement probe |
+| **Canonical Experiment Results** | `results/runs/scaleup_rerun/` | Authoritative outputs, `dashboard_data/`, figures (`fig1`–`fig8`), and archival comparison manifest (`SCALEUP_1679_PROVENANCE_AND_COMPARISON.md`) |
+| **Historical Pilot ($N=200$)** | `results/runs/historical_pilot_200/`, `data/raw/hindi_lexical_sensitivity_cleaned.xlsx` | Preserved initial 200-pair pilot archive (kept separate from the primary $N=1,679$ benchmark) |
+| **Core Research Implementation** | `src/` | Pipeline modules: `data/` (validation, tokenization), `models/` (PLL scoring), `explanations/` (Attention/IG), `analysis/` (stability, faithfulness, Stage 8) |
+| **Notebooks & Build Scripts** | `notebooks/`, `scripts/` | Stage notebooks (`01`–`07`, `expanded_experimental_results.ipynb`) and canonical execution/build scripts (`execute_scaleup_rerun.py`, `build_excel_workbook.py`, `build_paper_documents.py`) |
+| **Dashboard & Deployment** | `dashboard/`, `backend/`, `docker-compose.yml` | 5-page React/Plotly frontend, FastAPI backend, and Nginx reverse-proxy Docker setup |
+| **Provenance & Verification Docs** | `RESULTS_SOURCE_OF_TRUTH.md`, `FINAL_DATASET_FREEZE_REPORT.md`, `FINAL_SCALEUP_RECONCILIATION_REPORT.md` | Authoritative metric mapping, dataset freeze audit, and scale-up reconciliation |
+
+## 5. Reproducibility & Tests
+1. Install Python dependencies (Python 3.12+ recommended):
+   ```bash
+   pip install -r requirements.txt -r requirements-dev.txt
+   ```
+2. Run the automated test suite (`133` unit and integration tests):
+   ```bash
+   python -m pytest -q
+   ```
+3. To re-run Stage 8 dashboard data preparation into a temporary or custom directory without overwriting canonical outputs:
+   ```bash
+   python -c "from src.analysis.dashboard_data import run_stage8_dashboard_data_preparation; print(run_stage8_dashboard_data_preparation(dashboard_dir='/tmp/dsafe_stage8'))"
+   ```
+
+## 6. Docker Setup & Startup Instructions
 1. Copy environment template if needed:
    ```bash
    cp .env.example .env
    ```
-   Set `HF_CACHE_DIR` in `.env` to your local HuggingFace cache directory (e.g., `C:/Users/Friends/.cache/huggingface` on Windows or `~/.cache/huggingface` on Linux/macOS) so cached `google/muril-base-cased` and `FacebookAI/xlm-roberta-base` weights are reused without re-downloading.
+   Set `HF_CACHE_DIR` in `.env` to your local HuggingFace cache directory (default `~/.cache/huggingface`) so cached `google/muril-base-cased` and `FacebookAI/xlm-roberta-base` weights are reused without re-downloading.
 2. Build and start the stack:
    ```bash
-   docker compose up --build
+   docker compose up -d --build
    ```
 3. Subsequent starts:
    ```bash
-   docker compose up
+   docker compose up -d
    ```
 4. **Access URLs & Ports:**
    - **Dashboard Frontend:** `http://localhost:3000`
    - **FastAPI Backend & OpenAPI Docs:** `http://localhost:8000/docs`
    - **Health Check:** `http://localhost:8000/api/health`
 
-## 6. Local Development (Without Docker)
+## 7. Local Development (Without Docker)
 - **Backend:**
   ```bash
   uvicorn backend.main:app --host 0.0.0.0 --port 8000
@@ -60,7 +80,7 @@ The application consists of a **FastAPI** backend (`backend/`) serving canonical
   npm run dev
   ```
 
-## 7. Live Experimentation & Resource Notes
+## 8. Live Experimentation & Resource Notes
 - **Zero-Shot Only:** Live Experiment Lab runs inference on frozen pretrained models; it never trains or modifies benchmark CSVs.
 - **Memory Management (16 GB RAM):** Models are loaded lazily on demand and cached via `MAX_CACHED_MODELS` (default `2`; set `MAX_CACHED_MODELS=1` on tighter RAM).
 - **Known Limitations:** CPU Integrated Gradients with `ig_steps=20` can take 5–15 seconds per sentence; discrete masking creates out-of-distribution inputs; results from live inputs are exploratory and separate from the $N=1,679$ benchmark.

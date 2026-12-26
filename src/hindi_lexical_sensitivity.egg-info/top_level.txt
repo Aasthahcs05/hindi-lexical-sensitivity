@@ -1,2 +1,0 @@
-data
-hindi_nlp

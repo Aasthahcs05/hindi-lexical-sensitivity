@@ -4,6 +4,8 @@ __pycache__/
 .env
 .pytest_cache/
 .ruff_cache/
+*.egg-info/
+.ipynb_checkpoints/
 
 # Dependencies
 node_modules/

@@ -11,6 +11,7 @@ Performs deep numerical and structural verification across all 9 stages:
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import math
@@ -52,7 +53,20 @@ def compare_floats(v1: str, v2: str, tol: float = 1e-4) -> tuple[bool, float]:
         return v1 == v2, 0.0
 
 
-def run_comparison() -> dict[str, Any]:
+def run_comparison(old_dir: Path = RUN_OLD, new_dir: Path = RUN_NEW) -> dict[str, Any]:
+    global RUN_OLD, RUN_NEW
+    RUN_OLD = Path(old_dir)
+    RUN_NEW = Path(new_dir)
+    if not RUN_OLD.is_dir():
+        msg = (
+            f"Baseline run directory not present on disk: {RUN_OLD}\n"
+            "Historical run results are archived in Git at commit 742eaa9 "
+            "(recover with: git checkout 742eaa9 -- results/runs/scaleup_1679/).\n"
+            f"See archived comparison manifest: {RUN_NEW / 'SCALEUP_1679_PROVENANCE_AND_COMPARISON.md'}"
+        )
+        print(msg)
+        return {"overall_status": "ARCHIVED_BASELINE_NOT_ON_DISK", "message": msg}
+
     report_data: dict[str, Any] = {
         "overall_status": "PENDING",
         "stages": {},
@@ -297,4 +311,8 @@ def run_comparison() -> dict[str, Any]:
 
 
 if __name__ == "__main__":
-    run_comparison()
+    parser = argparse.ArgumentParser(description="Compare two D-SAFE scale-up run directories.")
+    parser.add_argument("--old-dir", type=Path, default=RUN_OLD, help="Baseline run directory (default: results/runs/scaleup_1679)")
+    parser.add_argument("--new-dir", type=Path, default=RUN_NEW, help="Canonical rerun directory (default: results/runs/scaleup_rerun)")
+    args = parser.parse_args()
+    run_comparison(old_dir=args.old_dir, new_dir=args.new_dir)

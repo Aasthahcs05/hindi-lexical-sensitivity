@@ -18,11 +18,9 @@ def resolve_image_path(img_path):
         return img_path
     base_name = os.path.basename(img_path)
     candidates = [
-        os.path.join('outputs', 'analysis', 'figures', base_name),
         os.path.join('results', 'runs', 'scaleup_rerun', 'figures', base_name),
         os.path.join('research_paper', 'refined', 'figures', base_name),
         os.path.join('research_paper', 'figures', base_name),
-        os.path.join('paper', 'figures', base_name),
     ]
     for cand in candidates:
         if os.path.exists(cand):
@@ -176,13 +174,6 @@ def build_docx():
     out_docx = 'research_paper/research_paper.docx'
     doc.save(out_docx)
     print(f"DOCX successfully generated: {out_docx}")
-    try:
-        os.makedirs('paper', exist_ok=True)
-        import shutil
-        shutil.copyfile(out_docx, 'paper/research_paper.docx')
-        print("DOCX successfully copied to: paper/research_paper.docx")
-    except Exception as e:
-        print(f"Note: Could not copy DOCX to paper/: {e}")
 
 def build_pdf():
     print("Building research_paper.pdf with ReportLab...")
@@ -437,13 +428,6 @@ def build_pdf():
 
     doc.build(story, canvasmaker=NumberedCanvas)
     print(f"PDF successfully generated: {pdf_filename}")
-    try:
-        os.makedirs('paper', exist_ok=True)
-        import shutil
-        shutil.copyfile(pdf_filename, 'paper/research_paper.pdf')
-        print("PDF successfully copied to: paper/research_paper.pdf")
-    except Exception as e:
-        print(f"Note: Could not copy PDF to paper/: {e}")
 
 if __name__ == '__main__':
     build_docx()

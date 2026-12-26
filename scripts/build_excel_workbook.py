@@ -15,7 +15,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.chart import BarChart, LineChart, Reference, Series
 
 def create_workbook():
-    print("Building comprehensive Excel workbook: paper/expanded_experimental_results.xlsx...")
+    print("Building comprehensive Excel workbook: research_paper/expanded_experimental_results.xlsx...")
     wb = openpyxl.Workbook()
     # Remove default sheet
     default_sheet = wb.active
@@ -1347,20 +1347,13 @@ def create_workbook():
     ws13.freeze_panes = 'A6'
     auto_fit_cols(ws13)
 
-    # Save to paper/ and copy to research_paper/
-    out_path_paper = 'hindi-lexical-sensitivity/paper/expanded_experimental_results.xlsx'
-    out_path_rp = 'hindi-lexical-sensitivity/research_paper/expanded_experimental_results.xlsx'
+    # Save to canonical research_paper/
+    project_root = os.path.dirname(script_dir)
+    out_path_rp = os.path.join(project_root, 'research_paper', 'expanded_experimental_results.xlsx')
 
-    os.makedirs(os.path.dirname(out_path_paper), exist_ok=True)
-    wb.save(out_path_paper)
-    print(f"Workbook successfully saved to: {out_path_paper} ({os.path.getsize(out_path_paper)} bytes)")
-
-    try:
-        os.makedirs(os.path.dirname(out_path_rp), exist_ok=True)
-        shutil.copyfile(out_path_paper, out_path_rp)
-        print(f"Workbook successfully mirrored to: {out_path_rp}")
-    except Exception as e:
-        print(f"Note: Could not mirror to research_paper/: {e}")
+    os.makedirs(os.path.dirname(out_path_rp), exist_ok=True)
+    wb.save(out_path_rp)
+    print(f"Workbook successfully saved to: {out_path_rp} ({os.path.getsize(out_path_rp)} bytes)")
 
 if __name__ == '__main__':
     create_workbook()
