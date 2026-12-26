@@ -487,4 +487,4 @@ Before writing the research paper manuscript, the research team should adhere to
 1. **Title & Positioning**: Focus the paper on the relationship between tokenization, model sensitivity, and the decoupling of explanation stability and faithfulness in Devanagari Hindi.
 2. **Framing of Non-Significant Correlation**: Present the non-significant correlation between stability and faithfulness ($p > 0.05$) not as a failure of the experiment, but as a crucial scientific finding: **stability cannot serve as an empirical surrogate for faithfulness**.
 3. **Citation Integrity**: Ensure that `HC_0178` is consistently cited as the sole rejected pair, and that all sample denominators ($N=200$ dataset pairs, $N=400$ model rows, $N=20$ spelling pairs, $N=40$ faithfulness sentences, $N=1,440$ interventions) are strictly distinguished.
-4. **Next Step**: Once these insights and blueprints are reviewed, proceed to drafting the academic manuscript following the structure outlined in `paper_writing_blueprint.md`.
+4. **Next Step**: See the finalized manuscript in `research_paper/research_paper.md` and `research_paper/refined/research_paper_refined.typ`.
