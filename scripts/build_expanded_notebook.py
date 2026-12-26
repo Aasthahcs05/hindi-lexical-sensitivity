@@ -52,10 +52,10 @@ This Jupyter Notebook presents the empirical results, statistical analyses, and 
 1. **Section 1: Research Overview** — Problem statement, 5 Research Questions (RQ1–RQ5), frozen model checkpoints, and experimental pipeline.
 2. **Section 2: Dataset & Experimental Cohorts** — Distinction of the 4 cohorts (Primary $N=1,679$, Template $N=1,957$, Auxiliary $N=12$, Historical Pilot $N=200$).
 3. **Section 3: Tokenization and Fragmentation** — Subword segmentation dynamics, matra/ligature disruptions, and the Devanagari subword collapse (Table 1; Figures 2 & 3).
-4. **Section 4: Pseudo-Log-Likelihood (PLL) Scoring** — Length-normalized plausibility shifts ($\Delta \\text{MeanLogP}$), preference rates, and track comparisons (Table 2; Figure 1).
+4. **Section 4: Pseudo-Log-Likelihood (PLL) Scoring** — Length-normalized plausibility shifts ($\\Delta \\text{MeanLogP}$), preference rates, and track comparisons (Table 2; Figure 1).
 5. **Section 5: Cross-Model Comparison** — Concordance, directional agreement, and Spearman rank correlations between MuRIL and XLM-RoBERTa (Table 3; Figures 4 & 5).
 6. **Section 6: Explanation Stability** — Resolving the Stage 6 Masked-Target Artifact via the Stage 7 Visible-Target Protocol; Attention vs. Integrated Gradients (Table 4; Figure 6).
-7. **Section 7: Explanation Faithfulness via Context Erasure** — Causal feature erasure ($f \in \\{0.10, 0.20, 0.30\\}$), faithfulness gaps, and win rates (Table 5; Figure 7).
+7. **Section 7: Explanation Faithfulness via Context Erasure** — Causal feature erasure ($f \\in \\{0.10, 0.20, 0.30\\}$), faithfulness gaps, and win rates (Table 5; Figure 7).
 8. **Section 8: Stability–Faithfulness Relationship** — Testing the core hypothesis of metric orthogonality ($p > 0.05$) across 1,005 spelling pairs (Table 6; Figure 8).
 9. **Section 9: Template Sensitivity Analysis** — Syntactic frame invariance across 278 template frames ($N=1,957$).
 10. **Section 10: Auxiliary Multiword Probe** — Fine-grained 4-category analysis of multiword ripples and token alignment edge cases ($N=12$).
@@ -338,8 +338,8 @@ display(Image(filename='results/runs/scaleup_rerun/figures/fig1_delta_meanlp_by_
 
 ### 5.1 Measuring Concordance across Architectures
 Because MuRIL and XLM-RoBERTa utilize entirely different subword vocabularies and tokenization algorithms, their raw PLL sums cannot be directly cross-compared. Cross-model concordance is evaluated using:
-1. **Directional Sign Agreement**: Percentage of pairs where both models agree on the preference direction ($\text{sgn}(\\Delta_{\\text{XLM}}) == \\text{sgn}(\\Delta_{\\text{MuRIL}})$).
-2. **Spearman Rank Correlation ($r_s$)**: Rank correlation of within-model signed deltas ($\Delta \\text{MeanLogP}$), with Fisher $z$-transformed 95% confidence intervals.
+1. **Directional Sign Agreement**: Percentage of pairs where both models agree on the preference direction ($\\text{sgn}(\\Delta_{\\text{XLM}}) == \\text{sgn}(\\Delta_{\\text{MuRIL}})$).
+2. **Spearman Rank Correlation ($r_s$)**: Rank correlation of within-model signed deltas ($\\Delta \\text{MeanLogP}$), with Fisher $z$-transformed 95% confidence intervals.
 """))
 
     cells.append(nbf.v4.new_code_cell("""# Load cross-model comparison results (Table 3)

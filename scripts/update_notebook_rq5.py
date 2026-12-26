@@ -37,7 +37,8 @@ new_code = """                # Statistical interpretation
                 elif sp_p <= 0.05 and sp_r > 0:
                     interp = f"Significant Positive Rank (rs={sp_r:.4f}, p={sp_p:.4f})"
                 else:
-                    interp = "Non-Significant (p > 0.05)""""
+                    interp = "Non-Significant (p > 0.05)"
+"""
 
 if old_code in cell30_src:
     cell30_src = cell30_src.replace(old_code, new_code)
