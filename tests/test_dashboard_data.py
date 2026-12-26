@@ -9,6 +9,7 @@ import tempfile
 import unittest
 
 from src.analysis.dashboard_data import (
+    CANONICAL_RUN_DIR,
     build_dataset_overview,
     build_eligibility_master,
     build_pair_level_master,
@@ -128,30 +129,34 @@ class TestStage8ExecutionAndArtifacts(unittest.TestCase):
     """Test actual execution of Stage 8 pipeline."""
 
     def test_stage8_generates_all_dashboard_artifacts(self) -> None:
-        res = run_stage8_dashboard_data_preparation()
-        self.assertTrue(res["audit_completed_successfully"])
-        self.assertGreater(res["pair_master_row_count"], 0)
-        self.assertGreater(res["eligibility_master_row_count"], 0)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_dir = Path(tmpdir)
+            res = run_stage8_dashboard_data_preparation(
+                run_dir=CANONICAL_RUN_DIR,
+                dashboard_dir=out_dir,
+            )
+            self.assertTrue(res["audit_completed_successfully"])
+            self.assertEqual(res["pair_master_row_count"], 3358)
+            self.assertEqual(res["eligibility_master_row_count"], 3358)
 
-        out_dir = Path("outputs/dashboard_data")
-        self.assertTrue((out_dir / "dataset_overview.json").exists())
-        self.assertTrue((out_dir / "dataset_tracks.csv").exists())
-        self.assertTrue((out_dir / "tokenization_summary.csv").exists())
-        self.assertTrue((out_dir / "scoring_summary.csv").exists())
-        self.assertTrue((out_dir / "stability_summary.csv").exists())
-        self.assertTrue((out_dir / "faithfulness_summary.csv").exists())
-        self.assertTrue((out_dir / "pair_level_master.csv").exists())
-        self.assertTrue((out_dir / "eligibility_master.csv").exists())
-        self.assertTrue((out_dir / "stability_faithfulness_relationship.csv").exists())
-        self.assertTrue((out_dir / "scientific_audit_report.md").exists())
-        self.assertTrue((out_dir / "manifest.json").exists())
+            self.assertTrue((out_dir / "dataset_overview.json").exists())
+            self.assertTrue((out_dir / "dataset_tracks.csv").exists())
+            self.assertTrue((out_dir / "tokenization_summary.csv").exists())
+            self.assertTrue((out_dir / "scoring_summary.csv").exists())
+            self.assertTrue((out_dir / "stability_summary.csv").exists())
+            self.assertTrue((out_dir / "faithfulness_summary.csv").exists())
+            self.assertTrue((out_dir / "pair_level_master.csv").exists())
+            self.assertTrue((out_dir / "eligibility_master.csv").exists())
+            self.assertTrue((out_dir / "stability_faithfulness_relationship.csv").exists())
+            self.assertTrue((out_dir / "scientific_audit_report.md").exists())
+            self.assertTrue((out_dir / "manifest.json").exists())
 
-        # Check track counts in report
-        with open(out_dir / "scientific_audit_report.md", "r", encoding="utf-8") as f:
-            content = f.read()
-        self.assertIn("`VALID_WORD_CONTEXT`: 142", content)
-        self.assertIn("`SYNONYM_SUBSTITUTION`: 38", content)
-        self.assertIn("`REALISTIC_SPELLING_ERROR`: 20", content)
-        self.assertIn("r_s = +0.2704", content)
-        self.assertIn("r_s = -0.1611", content)
+            # Check canonical N=1,679 track counts and correlation in report
+            with open(out_dir / "scientific_audit_report.md", "r", encoding="utf-8") as f:
+                content = f.read()
+            self.assertIn("`VALID_WORD_CONTEXT`: 312", content)
+            self.assertIn("`SYNONYM_SUBSTITUTION`: 362", content)
+            self.assertIn("`REALISTIC_SPELLING_ERROR`: 1005", content)
+            self.assertIn("r_s = +0.0711", content)
+            self.assertIn("r_s = -0.0714", content)
         self.assertIn("both interventions increased the target logit relative to baseline", content)

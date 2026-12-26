@@ -499,6 +499,10 @@ def evaluate_stability_for_pair(
     n_aligned = len(aligned_pairs)
 
     # 2. Build masked input tensors
+    first_param = next((p for p in model.parameters()), None) if hasattr(model, "parameters") else None
+    if first_param is not None:
+        device = first_param.device
+
     mask_token_id = getattr(tokenizer, "mask_token_id", 103)
     pad_token_id = getattr(tokenizer, "pad_token_id", 0)
 
@@ -839,6 +843,8 @@ def run_stage6_stability_experiment(
         # Load model and tokenizer
         if model_tokenizer_loader is not None:
             model, tokenizer = model_tokenizer_loader(model_name)
+            if hasattr(model, "to"):
+                model = model.to(device)
         else:
             model, tokenizer = load_model_and_tokenizer_offline(model_name, device)
 

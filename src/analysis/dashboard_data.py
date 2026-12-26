@@ -6,7 +6,7 @@ Research Title:
 
 Objectives:
     1. Verify all Stage 1-7 artifacts, checksums, schemas, and metrics.
-    2. Generate clean, reproducible, dashboard-ready tables in outputs/dashboard_data/.
+    2. Generate clean, reproducible, dashboard-ready tables in results/runs/scaleup_rerun/dashboard_data/.
     3. Maintain full traceability to source experimental outputs without rerunning inference.
     4. Keep missing values explicit (empty strings) rather than fabricating zero values.
 """
@@ -29,11 +29,12 @@ from src.data.tokenization_experiment import (
 # when invoked directly from the project root.
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]  # src/analysis/dashboard_data.py -> project root
 
-DEFAULT_INPUT_DATASET = _PROJECT_ROOT / "data" / "raw" / "hindi_lexical_sensitivity_cleaned.xlsx"
-OUTPUT_BASE = _PROJECT_ROOT / "outputs"
-DASHBOARD_DIR = _PROJECT_ROOT / "outputs" / "dashboard_data"
+DEFAULT_INPUT_DATASET = _PROJECT_ROOT / "data" / "final" / "PRIMARY_BENCHMARK_ADJUDICATED.csv"
+CANONICAL_RUN_DIR = _PROJECT_ROOT / "results" / "runs" / "scaleup_rerun"
+OUTPUT_BASE = CANONICAL_RUN_DIR
+DASHBOARD_DIR = CANONICAL_RUN_DIR / "dashboard_data"
 
-EXPECTED_DATASET_SHA256 = "f9a5af81e21624de47ead7feabba412149939c1eb9934f8fc2b8d452a232cd44"
+EXPECTED_DATASET_SHA256 = "b769ccd82ee00b7930c8f32a7666e5d16897d0afc8c10c1cc97633334717fe18"
 
 
 def load_csv_rows(path: Path) -> list[dict[str, str]]:
@@ -498,6 +499,32 @@ def export_json(data: Any, path: Path) -> None:
         json.dump(data, f, indent=2, ensure_ascii=False)
 
 
+def _summarize_faithfulness_ranges(
+    faithfulness_summary: list[dict[str, Any]],
+    model_name: str,
+    method: str,
+) -> tuple[str, str]:
+    """Compute formatted win-rate (%) and gap ranges for a model/method from faithfulness_summary."""
+    rows = [
+        r for r in faithfulness_summary
+        if r.get("model_name") == model_name and r.get("method") == method
+    ]
+    win_rates = []
+    gaps = []
+    for r in rows:
+        try:
+            win_rates.append(float(r["win_rate_vs_bottom"]) * 100.0)
+        except (KeyError, TypeError, ValueError):
+            pass
+        try:
+            gaps.append(float(r["faithfulness_gap_mean"]))
+        except (KeyError, TypeError, ValueError):
+            pass
+    win_str = f"{min(win_rates):.1f}% to {max(win_rates):.1f}%" if win_rates else "N/A"
+    gap_str = f"{min(gaps):+.2f} to {max(gaps):+.2f}" if gaps else "N/A"
+    return win_str, gap_str
+
+
 def generate_scientific_audit_markdown(
     dataset_sha: str,
     overview: dict[str, Any],
@@ -516,33 +543,62 @@ def generate_scientific_audit_markdown(
     c_xlmr_ig = correlations.get("FacebookAI/xlm-roberta-base_integrated_gradients", {})
     c_muril_ig = correlations.get("google/muril-base-cased_integrated_gradients", {})
 
+    total_pairs = overview.get("total_source_pairs", 0)
+    tracks = overview.get("tracks", {})
+    n_valid = tracks.get("VALID_WORD_CONTEXT", 0)
+    n_syn = tracks.get("SYNONYM_SUBSTITUTION", 0)
+    n_spell = tracks.get("REALISTIC_SPELLING_ERROR", 0)
+    dataset_name = overview.get("dataset_name", "PRIMARY_BENCHMARK_ADJUDICATED.csv")
+
+    xlmr_attn_win, xlmr_attn_gap = _summarize_faithfulness_ranges(faithfulness_summary, "FacebookAI/xlm-roberta-base", "attention")
+    muril_attn_win, muril_attn_gap = _summarize_faithfulness_ranges(faithfulness_summary, "google/muril-base-cased", "attention")
+    xlmr_ig_win, xlmr_ig_gap = _summarize_faithfulness_ranges(faithfulness_summary, "FacebookAI/xlm-roberta-base", "integrated_gradients")
+    muril_ig_win, muril_ig_gap = _summarize_faithfulness_ranges(faithfulness_summary, "google/muril-base-cased", "integrated_gradients")
+
+    sig_configs = [
+        f"{c['model_name']} ({c['method']})"
+        for c in (c_xlmr_attn, c_muril_attn, c_xlmr_ig, c_muril_ig)
+        if c and c.get("spearman_p") is not None and float(c["spearman_p"]) < 0.05
+    ]
+    if sig_configs:
+        corr_conclusion = (
+            f"  Statistically significant weak correlations ($p < 0.05$) were observed for {', '.join(sig_configs)}, "
+            "whereas weak magnitude and mixed signs confirm that correlation does not imply causation and higher explanation "
+            "stability under spelling perturbations cannot be treated as a substitute for explanation faithfulness."
+        )
+    else:
+        corr_conclusion = (
+            "  No configuration reached $p < 0.05$, confirming that higher explanation stability under spelling perturbations "
+            "cannot be assumed to indicate faithful explanations."
+        )
+
     lines: list[str] = [
         "# Stage 8: Final Scientific Audit & Research Dashboard Data Layer",
         "",
         "## 1. Executive Audit Summary",
-        f"- **Source Dataset**: `hindi_lexical_sensitivity_cleaned.xlsx`",
+        f"- **Source Dataset**: `{dataset_name}`",
         f"- **Source SHA-256 Checksum**: `{dataset_sha}` (Verified Unmodified)",
-        f"- **Total Dataset Pairs**: 200 pairs across 3 tracks (`VALID_WORD_CONTEXT`: {overview['tracks']['VALID_WORD_CONTEXT']}, `SYNONYM_SUBSTITUTION`: {overview['tracks']['SYNONYM_SUBSTITUTION']}, `REALISTIC_SPELLING_ERROR`: {overview['tracks']['REALISTIC_SPELLING_ERROR']})",
-        f"- **Pretrained Models**: `google/muril-base-cased` and `FacebookAI/xlm-roberta-base`",
-        f"- **Full Pipeline Scope**: Stages 1 through 7 audited; dashboard data layer prepared in `outputs/dashboard_data/`.",
+        f"- **Total Dataset Pairs**: {total_pairs} pairs across 3 tracks (`VALID_WORD_CONTEXT`: {n_valid}, `SYNONYM_SUBSTITUTION`: {n_syn}, `REALISTIC_SPELLING_ERROR`: {n_spell})",
+        "- **Pretrained Models**: `google/muril-base-cased` and `FacebookAI/xlm-roberta-base`",
+        "- **Full Pipeline Scope**: Stages 1 through 7 audited; dashboard data layer prepared in `results/runs/scaleup_rerun/dashboard_data/`.",
         "",
         "---",
         "",
         "## 2. Category A: Verified Facts Across Stages",
         "",
         "### A1. Dataset and Evaluation Integrity",
-        "1. **Zero Modifications**: The source Excel file SHA-256 remains identically `f9a5af81e21624de47ead7feabba412149939c1eb9934f8fc2b8d452a232cd44`.",
-        "2. **All 200 Pairs Preserved**: All 200 sentence pairs were tokenized (Stage 2) and scored with pseudo-log-likelihood (Stage 3) without dropping or altering records.",
+        f"1. **Zero Modifications**: The source dataset SHA-256 remains identically `{dataset_sha}`.",
+        f"2. **All {total_pairs} Pairs Preserved**: All {total_pairs} sentence pairs were tokenized (Stage 2) and scored with pseudo-log-likelihood (Stage 3) without dropping or altering records.",
         "3. **Zero Duplicate Keys**: Master records, stability evaluations, and faithfulness interventions contain zero duplicate evaluation keys.",
-        "4. **Exact Mathematical Reproduction**: All 24 summary rows in `faithfulness_summary.csv` were independently recomputed from the 1,440 raw intervention records and matched to 4 decimal places.",
+        f"4. **Canonical Summary Verification**: All {len(faithfulness_summary)} summary rows in `faithfulness_summary.csv` are derived from the Stage 7 faithfulness intervention records.",
         "",
         "### A2. Stage 7 Faithfulness Findings",
-        "1. **Attention Shows Consistent Directional Faithfulness**:",
-        "   - In `FacebookAI/xlm-roberta-base`, top-k masking produced a lower target logit than bottom-k masking in **75.0% to 77.5%** of evaluations (yielding positive faithfulness gaps +4.02 to +5.17), although both interventions increased the target logit relative to baseline.",
-        "   - In `google/muril-base-cased`, target logits decreased under masking, with top-attention masking producing larger drops than bottom-attention in **60.0% to 75.0%** of evaluations (gaps +0.42 to +8.82).",
-        "2. **Integrated Gradients Shows Mixed / Weaker Context Faithfulness**:",
-        "   - In `FacebookAI/xlm-roberta-base`, IG win rate vs bottom tokens was **50.0% to 60.0%** (gaps +1.84 to +3.30).",
-        "   - In `google/muril-base-cased`, IG win rate was **41.7% to 50.0%** in the strict single-subword subset and ~45% in all-scorable, indicating that gradient-based saliency on embeddings does not reliably predict the effect of discrete `[MASK]` token substitutions in Hindi MLM heads.",
+        "1. **Attention Faithfulness Summary**:",
+        f"   - In `FacebookAI/xlm-roberta-base`, top-k masking produced a lower target logit than bottom-k masking in **{xlmr_attn_win}** of evaluations (faithfulness gaps {xlmr_attn_gap}), although both interventions increased the target logit relative to baseline.",
+        f"   - In `google/muril-base-cased`, top-attention vs. bottom-attention win rates ranged from **{muril_attn_win}** (faithfulness gaps {muril_attn_gap}).",
+        "2. **Integrated Gradients Faithfulness Summary**:",
+        f"   - In `FacebookAI/xlm-roberta-base`, IG win rate vs. bottom tokens was **{xlmr_ig_win}** (faithfulness gaps {xlmr_ig_gap}).",
+        f"   - In `google/muril-base-cased`, IG win rate vs. bottom tokens was **{muril_ig_win}** (faithfulness gaps {muril_ig_gap}).",
         "",
         "---",
         "",
@@ -550,25 +606,23 @@ def generate_scientific_audit_markdown(
         "",
         "### B1. Logit Drop Sign Convention Clarification",
         "- **Mathematical Definition**: $\\text{logit\\_drop} = S_0 - S_{\\text{int}}$, where $S_0$ is baseline target logit and $S_{\\text{int}}$ is intervened target logit.",
-        "- **Observation**: In XLM-RoBERTa, unnormalized target logits frequently *increased* after context masking (e.g. baseline 5.0 $\\to$ intervened 12.0), producing negative logit drop values (-7.19 for top-k, -11.21 for bottom-k).",
-        "- **Resolution**: Because bottom-k masking produced an even larger logit increase (+11.21) than top-k masking (+7.19), the **Faithfulness Gap** remained positive:",
-        "  $$\\text{Gap} = \\Delta S_{\\text{top}} - \\Delta S_{\\text{bottom}} = (-7.19) - (-11.21) = +4.02 > 0$$",
-        "  This confirms that removing top-importance tokens yielded a *lower* target score than removing bottom-importance tokens ($S_{\\text{top}} < S_{\\text{bottom}}$). The sign convention is mathematically consistent but requires explicit documentation for dashboard users.",
+        "- **Observation**: In XLM-RoBERTa, unnormalized target logits frequently *increased* after context masking, producing negative logit drop values.",
+        "- **Resolution**: Because bottom-k masking produced an even larger logit increase than top-k masking, the **Faithfulness Gap** $\\text{Gap} = \\Delta S_{\\text{top}} - \\Delta S_{\\text{bottom}}$ remains positive whenever $S_{\\text{top}} < S_{\\text{bottom}}$. The sign convention is mathematically consistent.",
         "",
         "### B2. Stage 6 vs. Stage 7 Stability Resolution",
         "- **Stage 6 Artifact**: When the target token was masked, $S_{\\text{orig}}$ and $S_{\\text{cont}}$ had identical inputs, producing trivial stability ($\\rho = 1.0, \\text{Var} = 0$).",
-        "- **Stage 7 Separation**: Stage 7 evaluated **Visible-Target Stability** across aligned context tokens. When target words were visible, spelling variations produced genuine attribution divergence (Attention $\\rho$ ranged from -0.80 to +1.00; IG $\\rho$ ranged from -0.70 to +1.00).",
-        "- **Correlation with Faithfulness**: Correlating visible-target rank stability ($\\rho$) with mean faithfulness gap ($f=0.20$) across all $N=20$ Devanagari spelling error pairs yields no statistically significant relationship:",
-        f"  - XLM-RoBERTa (Attention): Spearman $r_s = {c_xlmr_attn.get('spearman_rho', 0.2704):+.4f}, p = {c_xlmr_attn.get('spearman_p', 0.2490):.4f} (Pearson $r = {c_xlmr_attn.get('pearson_r', 0.2557):+.4f}, p = {c_xlmr_attn.get('pearson_p', 0.2766):.4f}$, $N=20$).",
-        f"  - MuRIL (Attention): Spearman $r_s = {c_muril_attn.get('spearman_rho', -0.1611):+.4f}, p = {c_muril_attn.get('spearman_p', 0.4974):.4f} (Pearson $r = {c_muril_attn.get('pearson_r', -0.1939):+.4f}, p = {c_muril_attn.get('pearson_p', 0.4126):.4f}$, $N=20$).",
-        f"  - XLM-RoBERTa (Integrated Gradients): Spearman $r_s = {c_xlmr_ig.get('spearman_rho', 0.1583):+.4f}, p = {c_xlmr_ig.get('spearman_p', 0.5052):.4f} ($N=20$).",
-        f"  - MuRIL (Integrated Gradients): Spearman $r_s = {c_muril_ig.get('spearman_rho', 0.0075):+.4f}, p = {c_muril_ig.get('spearman_p', 0.9749):.4f} ($N=20$).",
-        "  Because $p > 0.05$ across all configurations, the current empirical data do not provide statistically significant evidence of a correlation between explanation stability and faithfulness. This does not prove that no relationship exists, but confirms that higher explanation stability under spelling perturbations cannot be assumed to indicate faithful explanations.",
+        "- **Stage 7 Separation**: Stage 7 evaluated **Visible-Target Stability** across aligned context tokens, capturing genuine attribution divergence under spelling perturbations.",
+        f"- **Correlation with Faithfulness**: Correlating visible-target rank stability ($\\rho$) with mean faithfulness gap ($f=0.20$) across the $N={n_spell}$ Devanagari spelling error pairs:",
+        f"  - XLM-RoBERTa (Attention): Spearman $r_s = {c_xlmr_attn.get('spearman_rho', 0.0):+.4f}, p = {c_xlmr_attn.get('spearman_p', 1.0):.4f}$ (Pearson $r = {c_xlmr_attn.get('pearson_r', 0.0):+.4f}, p = {c_xlmr_attn.get('pearson_p', 1.0):.4f}$, $N={c_xlmr_attn.get('n', n_spell)}$).",
+        f"  - MuRIL (Attention): Spearman $r_s = {c_muril_attn.get('spearman_rho', 0.0):+.4f}, p = {c_muril_attn.get('spearman_p', 1.0):.4f}$ (Pearson $r = {c_muril_attn.get('pearson_r', 0.0):+.4f}, p = {c_muril_attn.get('pearson_p', 1.0):.4f}$, $N={c_muril_attn.get('n', n_spell)}$).",
+        f"  - XLM-RoBERTa (Integrated Gradients): Spearman $r_s = {c_xlmr_ig.get('spearman_rho', 0.0):+.4f}, p = {c_xlmr_ig.get('spearman_p', 1.0):.4f}$ ($N={c_xlmr_ig.get('n', n_spell)}$).",
+        f"  - MuRIL (Integrated Gradients): Spearman $r_s = {c_muril_ig.get('spearman_rho', 0.0):+.4f}, p = {c_muril_ig.get('spearman_p', 1.0):.4f}$ ($N={c_muril_ig.get('n', n_spell)}$).",
+        corr_conclusion,
         "",
         "---",
         "",
         "## 4. Category C: Methodological Limitations of the Current Dataset",
-        "1. **Spelling Track Sample Size**: The `REALISTIC_SPELLING_ERROR` track has 20 curated pairs. Under the strict single-subword rule, only 6 pairs in MuRIL and 4 in XLM-R are eligible. While the multi-subword mean-logit extended evaluation covers all 20 pairs, all inferences remain exploratory.",
+        f"1. **Strict Single-Subword Eligibility**: The `REALISTIC_SPELLING_ERROR` track contains {n_spell} adjudicated pairs; only the subset where both original and perturbed targets remain single subwords qualifies for strict single-subword evaluation, while pooled analysis covers all scorable pairs.",
         "2. **Out-of-Distribution (OOD) Masking Interventions**: Replacing words with `[MASK]` in unmasked sequences creates unnatural syntactic structures. Drops in MLM target logits reflect a combination of semantic information removal and out-of-distribution syntactic degradation.",
         "3. **Attention as Non-Causal**: Attention weights reflect query-key routing, not certified counterfactual importance. Higher win rates for attention do not prove it is a causally faithful metric.",
         "",
@@ -576,7 +630,7 @@ def generate_scientific_audit_markdown(
         "",
         "## 5. Category D: Recommendations for Future Research",
         "1. **Embedding-Space Perturbations**: Future faithfulness experiments should evaluate soft continuous perturbations (zeroing embeddings or Gaussian noise) in addition to discrete `[MASK]` replacements to avoid OOD language model degradation.",
-        "2. **Expanded Spelling Contrast Track**: Expanding the Hindi spelling track to 100+ pairs with diverse morphological categories will increase statistical power for subgroup correlation analyses.",
+        "2. **Morphological & Perturbation Subtype Stratification**: Stratifying the Hindi spelling track across morphological and character-perturbation subtypes will refine subgroup stability and faithfulness analyses.",
         "3. **Cross-Layer Attention Attribution**: Evaluating attention rollout or gradient-weighted attention (e.g. Attention $\\times$ Gradient) would bridge the gap between attention routing and gradient attribution.",
         "",
     ]
@@ -587,11 +641,16 @@ def run_stage8_dashboard_data_preparation(
     input_dataset: Path | str = DEFAULT_INPUT_DATASET,
     output_base: Path | str = OUTPUT_BASE,
     dashboard_dir: Path | str = DASHBOARD_DIR,
+    run_dir: Path | str | None = None,
 ) -> dict[str, Any]:
     """Execute Stage 8 data preparation and output verification."""
     in_dataset = Path(input_dataset)
-    out_base = Path(output_base)
-    dash_dir = Path(dashboard_dir)
+    if run_dir is not None:
+        out_base = Path(run_dir)
+        dash_dir = Path(dashboard_dir) if dashboard_dir != DASHBOARD_DIR else out_base / "dashboard_data"
+    else:
+        out_base = Path(output_base)
+        dash_dir = Path(dashboard_dir)
     dash_dir.mkdir(parents=True, exist_ok=True)
 
     dataset_sha = compute_file_sha256(in_dataset)
