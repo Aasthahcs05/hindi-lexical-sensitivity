@@ -10,7 +10,7 @@ This document records the rigorous forensic audit of all conflicting identifiers
 Different project documents report conflicting pair identifiers as the single rejected dataset record:
 - **`outputs/paper_analysis/COMPLETE_RESEARCH_RESULTS_ANALYSIS.md` (Section 2.1, Line 56)**:  
   Reports `final_status = reject`: 1 pair (0.5%) — Row `HC_0185`.
-- **`docs/stage2_tokenization.md` (Section 2.D, Line 41)** and **`docs/stage3_model_scoring.md` (Section 4.A, Line 67)**:  
+- **Historical Stage 2/3 pilot notes (archived in Git)**:
   Reports: "The single rejected item (`HC_0047`, `final_status=reject`) is preserved."
 - **`outputs/dataset_validation_report.json`**:  
   Reports: `final_status_distribution: { "accept": 199, "reject": 1 }`.
@@ -24,7 +24,7 @@ To resolve this contradiction definitively, we queried the raw Excel dataset (`d
 |---|---|---|---|---|---|---|---|---|
 | **`HC_0178`** | Row 177 | `VALID_WORD_CONTEXT` | `सलाह` / `सलाई` | `reject` | `reject` | `reject` | **`reject`** | **THE ONLY TRUE REJECTED RECORD** |
 | **`HC_0185`** | Row 184 | `VALID_WORD_CONTEXT` | `भर` / `पढ़` | `accept` | `accept` | `accept` | **`accept`** | Erroneously cited in `COMPLETE_RESEARCH_RESULTS_ANALYSIS.md` |
-| **`HC_0047`** | Row 46 | `VALID_WORD_CONTEXT` | `बाँधी` / `बाँटी` | `accept` | `accept` | `accept` | **`accept`** | Erroneously cited in `docs/stage2` and `stage3` |
+| **`HC_0047`** | Row 46 | `VALID_WORD_CONTEXT` | `बाँधी` / `बाँटी` | `accept` | `accept` | `accept` | **`accept`** | Erroneously cited in historical Stage 2/3 pilot notes |
 
 ### Forensic Explanation of How These Errors Arose:
 1. **`HC_0178` is the true rejected record**: In the source spreadsheet, `HC_0178` ("पिताजी ने मुझे एक सलाह दी।" vs. "पिताजी ने मुझे एक सलाई दी।") was marked `reject` by Annotator 1, Annotator 2, and the adjudicator, and assigned `final_status = reject`.
@@ -73,7 +73,7 @@ This is a **unit-of-analysis conflation**:
 ## 4. Discrepancy Investigation: Human Review Disagreement Identifiers
 
 ### The Issue
-- `docs/stage2_tokenization.md` (Line 42) lists:
+- Historical Stage 2 pilot notes listed:
   > `HC_0087`, `HC_0099`, `HC_0138`, `HC_0172`, `HC_0180`, `HC_0187`
 - `outputs/dataset_validation_report.json` lists:
   > `HC_0087`, `HC_0099`, `HC_0138`, `HC_0172`, `HC_0180`, `HC_0186`
@@ -82,7 +82,7 @@ This is a **unit-of-analysis conflation**:
 Querying the raw dataset confirms:
 - **`HC_0186`**: `annotator_1 = reject`, `annotator_2 = reject`, `adjudication = reject`, `final_status = accept`. (A true disagreement override).
 - **`HC_0187`**: `annotator_1 = accept`, `annotator_2 = accept`, `adjudication = accept`, `final_status = accept`. (Full unanimous agreement).
-- **Conclusion**: `HC_0187` in `stage2_tokenization.md` was a clerical typo for `HC_0186`. The verified set of 6 disagreement pairs is:
+- **Conclusion**: `HC_0187` in the historical Stage 2 pilot notes was a clerical typo for `HC_0186`. The verified set of 6 disagreement pairs is:
   $$\{\text{HC\_0087}, \text{HC\_0099}, \text{HC\_0138}, \text{HC\_0172}, \text{HC\_0180}, \text{HC\_0186}\}$$
 
 ### Linguistic Nature of the Overrides
