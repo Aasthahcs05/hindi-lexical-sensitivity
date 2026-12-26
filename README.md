@@ -1,63 +1,66 @@
-# Hindi Lexical Sensitivity Research System
+# D-SAFE: Devanagari Hindi Lexical Sensitivity, Explanation Stability, and Faithfulness
 
-## Research objective
+## 1. Project Overview
+This repository implements **D-SAFE** (*"Beyond Tokenization: Spelling Perturbations, Explanation Stability and Faithfulness in Devanagari"*), an empirical NLP and Explainable AI (XAI) research platform investigating how Devanagari Hindi lexical contrasts, synonym substitutions, and realistic spelling perturbations affect:
+- **Subword Tokenization & Fragmentation** (`google/muril-base-cased` WordPiece vs. `FacebookAI/xlm-roberta-base` SentencePiece BPE)
+- **Masked Language Model Predictability** (length-normalized Pseudo-Log-Likelihood, $\text{MeanLogP}$)
+- **Explanation Stability** (Layer-11 Self-Attention & Layer Integrated Gradients under the Visible-Target Protocol)
+- **Explanation Faithfulness** (discrete context erasure across $10\%, 20\%, 30\%$ budgets: `top-k`, `bottom-k`, and `random-k`)
+- **Stability–Faithfulness Decoupling** ($|\rho| < 0.08$ across $N = 1,005$ spelling pairs; strict single-subword MuRIL Attention $\rho = -0.1924, p = 0.0067$)
 
-Study how contextual lexical contrasts, synonym substitutions, and realistic spelling errors in Hindi Devanagari affect subword tokenization and pretrained masked-language-model behavior.
+## 2. Final Architecture & Five Dashboard Pages
+The application consists of a **FastAPI** backend (`backend/`) serving canonical outputs + live zero-shot inference and a **React + TypeScript + Plotly.js** frontend (`dashboard/`) served via Nginx:
+1. **Project Overview:** Research motivation, two-model setup, 2,000 $\to$ 1,679 cohort reconciliation, and core findings.
+2. **Dataset & Perturbations:** Searchable, filterable, sortable, and paginated explorer for all $1,679$ Primary Adjudicated pairs with Devanagari target highlighting.
+3. **Tokenization & Model Analysis:** Interactive Plotly reconstructions of `fig1`–`fig5`, 95% Wilson & t-CIs, and real Devanagari subword fragmentation examples.
+4. **Explainability & Research Results:** Interactive Plotly reconstructions of `fig6`–`fig8` (including `random-k` faithfulness and tie-corrected Spearman $\rho = -0.0714, p = 0.0235$), pooled vs. strict subset toggle, and limitations.
+5. **Live Experiment Lab:** Enter any custom Hindi sentence or original/modified pair, run zero-shot MuRIL / XLM-RoBERTa tokenization, PLL scoring, Attention & Integrated Gradients heatmaps, live stability, and erasure faithfulness, and export results as JSON.
 
-## Research principles
+## 3. Technology Stack
+- **Frontend:** React 19, TypeScript, Vite, Plotly.js (`plotly.js-dist-min`), Lucide Icons, Noto Sans Devanagari typography, Light/Dark theme.
+- **Backend:** FastAPI, Uvicorn, Pydantic v2, PyTorch, HuggingFace Transformers, Captum, SciPy, Pandas.
+- **Deployment:** Docker, Docker Compose, Nginx reverse proxy (`/api/` $\to$ `backend:8000`).
 
-- Preserve the original dataset.
-- Never silently modify human annotations.
-- Keep processed data and experiment outputs separate.
-- Record experiment configurations and software versions.
-- Do not interpret language-model scores as direct measures of grammatical correctness.
-- Do not report results until experiments have actually run.
+## 4. Directory Structure
+- `data/final/` — Canonical frozen datasets (`PRIMARY_BENCHMARK_ADJUDICATED.csv` $N=1,679$, `TEMPLATE_SENSITIVITY_BENCHMARK.csv` $N=1,957$, `AUXILIARY_MULTIWORD_PROBE.csv` $N=12$, `COMPLETE_2000_ROW_RECONCILIATION.csv` $N=2,000$).
+- `results/runs/scaleup_rerun/` — Canonical experiment outputs, statistical tables, `dashboard_data/`, and publication figures.
+- `results/runs/historical_pilot_200/` — Preserved $N=200$ historical pilot archive.
+- `src/` — Core research pipeline (`data/`, `models/`, `explanations/`, `analysis/`).
+- `backend/` — FastAPI server (`main.py`, `ml_service.py`, `data_service.py`, `schemas.py`, `Dockerfile`).
+- `dashboard/` — 5-page React/Plotly frontend (`src/pages/`, `src/components/PlotlyChart.tsx`, `Dockerfile`, `nginx.conf`).
 
-## Setup & Installation
+## 5. Docker Setup & Startup Instructions
+1. Copy environment template if needed:
+   ```bash
+   cp .env.example .env
+   ```
+   Set `HF_CACHE_DIR` in `.env` to your local HuggingFace cache directory (e.g., `C:/Users/Friends/.cache/huggingface` on Windows or `~/.cache/huggingface` on Linux/macOS) so cached `google/muril-base-cased` and `FacebookAI/xlm-roberta-base` weights are reused without re-downloading.
+2. Build and start the stack:
+   ```bash
+   docker compose up --build
+   ```
+3. Subsequent starts:
+   ```bash
+   docker compose up
+   ```
+4. **Access URLs & Ports:**
+   - **Dashboard Frontend:** `http://localhost:3000`
+   - **FastAPI Backend & OpenAPI Docs:** `http://localhost:8000/docs`
+   - **Health Check:** `http://localhost:8000/api/health`
 
-### 1. Python Environment Setup
-Recommended: Python 3.10 to 3.12.
+## 6. Local Development (Without Docker)
+- **Backend:**
+  ```bash
+  uvicorn backend.main:app --host 0.0.0.0 --port 8000
+  ```
+- **Frontend:**
+  ```bash
+  cd dashboard
+  npm install
+  npm run dev
+  ```
 
-```bash
-# Create a virtual environment
-python -m venv .venv
-
-# Activate the virtual environment
-# On Windows:
-.venv\Scripts\activate
-# On Linux / macOS:
-source .venv/bin/activate
-
-# Install dependencies
-pip install -r requirements.txt
-```
-
-> **Note on PyTorch**: If your teammate has an NVIDIA GPU and wants CUDA acceleration, install CUDA-enabled PyTorch first from [pytorch.org](https://pytorch.org) (e.g. `pip install torch --index-url https://download.pytorch.org/whl/cu121`), then run `pip install -r requirements.txt`.
-
-### 2. Verify Installation
-Run the test suite to ensure all components and models work as expected:
-```bash
-pytest
-```
-
-### 3. Step-by-Step Research Notebooks (ML Workflow)
-The complete end-to-end research methodology is organized as clean, publication-grade Jupyter Notebooks in [`notebooks/`](notebooks/):
-
-1. **[`01_dataset_curation_and_validation.ipynb`](notebooks/01_dataset_curation_and_validation.ipynb)**: Cryptographic SHA-256 verification, Devanagari script integrity (`U+0900`–`U+097F`), orthographic error taxonomy, and non-destructive human review preservation.
-2. **[`02_subword_tokenization_and_alignment.ipynb`](notebooks/02_subword_tokenization_and_alignment.ipynb)**: SentencePiece BPE (XLM-RoBERTa) vs WordPiece (MuRIL), character offset alignment, and the Devanagari subword collapse under spelling errors.
-3. **[`03_mlm_pseudo_log_likelihood_scoring.ipynb`](notebooks/03_mlm_pseudo_log_likelihood_scoring.ipynb)**: Masked language model Pseudo-Log-Likelihood (PLL) derivation, length normalization ($\text{MeanLogP}$), and 8 GB RAM memory-safe batching.
-4. **[`04_tokenization_vs_model_plausibility.ipynb`](notebooks/04_tokenization_vs_model_plausibility.ipynb)**: Non-parametric Spearman correlation with Benjamini–Hochberg FDR control and cross-model concordance (74.5% directional agreement).
-5. **[`05_explainability_attention_vs_integrated_gradients.ipynb`](notebooks/05_explainability_attention_vs_integrated_gradients.ipynb)**: Multi-Head Attention Rollup vs Integrated Gradients (IG), Devanagari attribution heatmaps, and continuous-discrete domain mismatch.
-6. **[`06_explanation_stability_and_faithfulness.ipynb`](notebooks/06_explanation_stability_and_faithfulness.ipynb)**: Resolution of the Stage 6 Masked-Target Artifact (Visible-Target Scoring), Top-$k$ vs Bottom-$k$ erasure interventions, and testing the orthogonality of Stability and Faithfulness ($p > 0.05$).
-7. **[`07_paper_synthesis_and_dashboard_integration.ipynb`](notebooks/07_paper_synthesis_and_dashboard_integration.ipynb)**: Master publication figures, practical guidelines for Devanagari NLP, and production data packaging for the React dashboard.
-
-See [`notebooks/README.md`](notebooks/README.md) for full execution guidelines.
-
-### 4. Interactive Dashboard (Optional)
-The project includes a React/Vite visualization dashboard:
-```bash
-cd dashboard
-npm install
-npm run dev
-```
-
+## 7. Live Experimentation & Resource Notes
+- **Zero-Shot Only:** Live Experiment Lab runs inference on frozen pretrained models; it never trains or modifies benchmark CSVs.
+- **Memory Management (16 GB RAM):** Models are loaded lazily on demand and cached via `MAX_CACHED_MODELS` (default `2`; set `MAX_CACHED_MODELS=1` on tighter RAM).
+- **Known Limitations:** CPU Integrated Gradients with `ig_steps=20` can take 5–15 seconds per sentence; discrete masking creates out-of-distribution inputs; results from live inputs are exploratory and separate from the $N=1,679$ benchmark.

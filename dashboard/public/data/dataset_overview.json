@@ -1,15 +1,14 @@
 {
   "dataset_name": "hindi_lexical_sensitivity_cleaned.xlsx",
-  "dataset_sha256": "f9a5af81e21624de47ead7feabba412149939c1eb9934f8fc2b8d452a232cd44",
-  "total_source_pairs": 200,
+  "dataset_sha256": "b769ccd82ee00b7930c8f32a7666e5d16897d0afc8c10c1cc97633334717fe18",
+  "total_source_pairs": 1679,
   "tracks": {
-    "VALID_WORD_CONTEXT": 142,
-    "SYNONYM_SUBSTITUTION": 38,
-    "REALISTIC_SPELLING_ERROR": 20
+    "VALID_WORD_CONTEXT": 312,
+    "SYNONYM_SUBSTITUTION": 362,
+    "REALISTIC_SPELLING_ERROR": 1005
   },
   "final_statuses": {
-    "accept": 199,
-    "reject": 1
+    "accept": 1679
   },
   "models_evaluated": [
     "google/muril-base-cased",

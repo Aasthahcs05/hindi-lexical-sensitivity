@@ -1,90 +1,120 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  Layers,
-  Database,
   Activity,
-  GitCompare,
-  Flame,
-  FileCheck2,
-  CheckCircle2,
   AlertCircle,
-  Loader2,
   Code2,
+  Database,
+  FlaskConical,
+  GitCompare,
+  Layers,
+  Loader2,
+  Moon,
+  RefreshCw,
+  Sun,
 } from 'lucide-react';
-import { loadAllDashboardData } from './data/dataLoader';
-import type { DashboardState } from './types';
-import { ResearchOverview } from './components/ResearchOverview';
-import { DatasetExplorer } from './components/DatasetExplorer';
-import { TokenizationScoring } from './components/TokenizationScoring';
-import { ExplanationStability } from './components/ExplanationStability';
-import { FaithfulnessLab } from './components/FaithfulnessLab';
-import { FindingsLimitations } from './components/FindingsLimitations';
+import {
+  fetchAllPrimarySamples,
+  fetchDatasetSummary,
+  fetchOverview,
+  fetchStabilityAndFaithfulness,
+  fetchTokenizationAndScoring,
+} from './api/client';
+import { ProjectOverviewPage } from './pages/ProjectOverviewPage';
+import { DatasetPerturbationsPage } from './pages/DatasetPerturbationsPage';
+import { TokenizationAnalysisPage } from './pages/TokenizationAnalysisPage';
+import { ExplainabilityResultsPage } from './pages/ExplainabilityResultsPage';
+import { LiveExperimentLabPage } from './pages/LiveExperimentLabPage';
 
-type Tab = 'overview' | 'explorer' | 'tokenization' | 'stability' | 'faithfulness' | 'findings';
+type PageId = 'overview' | 'dataset' | 'tokenization' | 'explainability' | 'live';
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<Tab>('overview');
-  const [state, setState] = useState<DashboardState>({
-    overview: null,
-    tracks: [],
-    tokenization: [],
-    scoring: [],
-    stability: [],
-    faithfulness: [],
-    pairMaster: [],
-    eligibility: [],
-    auditReport: '',
-    loading: true,
-    error: null,
+  const [activePage, setActivePage] = useState<PageId>(() => {
+    const p = new URLSearchParams(window.location.search).get('page') as PageId | null;
+    return p && ['overview', 'dataset', 'tokenization', 'explainability', 'live'].includes(p) ? p : 'overview';
+  });
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    return (localStorage.getItem('dsafe-theme') as 'dark' | 'light') || 'dark';
   });
 
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [dataSource, setDataSource] = useState<'api' | 'static'>('static');
+  const [overview, setOverview] = useState<any>(null);
+  const [datasetSummary, setDatasetSummary] = useState<any>(null);
+  const [samples, setSamples] = useState<any[]>([]);
+  const [tokData, setTokData] = useState<any>(null);
+  const [stabData, setStabData] = useState<any>(null);
+
   useEffect(() => {
-    loadAllDashboardData()
-      .then((data) => {
-        setState({
-          ...data,
-          loading: false,
-          error: null,
-        });
-      })
-      .catch((err) => {
-        console.error('Failed to load dashboard data:', err);
-        setState((prev) => ({
-          ...prev,
-          loading: false,
-          error: `Error loading research data files: ${err.message || String(err)}`,
-        }));
-      });
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('dsafe-theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('page', activePage);
+    window.history.replaceState({}, '', url.toString());
+  }, [activePage]);
+
+  const loadAll = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [ov, ds, smp, tok, stab] = await Promise.all([
+        fetchOverview(),
+        fetchDatasetSummary(),
+        fetchAllPrimarySamples(),
+        fetchTokenizationAndScoring(),
+        fetchStabilityAndFaithfulness(),
+      ]);
+      setOverview(ov.data);
+      setDataSource(ov.source);
+      setDatasetSummary(ds.data);
+      setSamples(smp);
+      setTokData(tok.data);
+      setStabData(stab.data);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load canonical research data.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAll();
   }, []);
 
-  const navItems = [
-    { id: 'overview', label: 'Research Overview', icon: Layers },
-    { id: 'explorer', label: 'Dataset Explorer', icon: Database },
-    { id: 'tokenization', label: 'Tokenization & Scoring', icon: Activity },
-    { id: 'stability', label: 'Explanation Stability', icon: GitCompare },
-    { id: 'faithfulness', label: 'Faithfulness Laboratory', icon: Flame },
-    { id: 'findings', label: 'Findings & Limitations', icon: FileCheck2 },
+  // Exactly five main navigation pages
+  const navItems: { id: PageId; label: string; icon: React.FC<any> }[] = [
+    { id: 'overview', label: 'Project Overview', icon: Layers },
+    { id: 'dataset', label: 'Dataset & Perturbations', icon: Database },
+    { id: 'tokenization', label: 'Tokenization & Models', icon: Activity },
+    { id: 'explainability', label: 'Explainability & Results', icon: GitCompare },
+    { id: 'live', label: 'Live Experiment Lab', icon: FlaskConical },
   ];
 
-  if (state.loading) {
+  if (loading) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', gap: '16px' }}>
-        <Loader2 className="animate-spin" size={36} color="var(--accent-indigo)" />
-        <div style={{ fontSize: '15px', color: 'var(--text-secondary)', fontWeight: 500 }}>
-          Loading audited Hindi NLP research data layer...
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', gap: '14px' }}>
+        <Loader2 className="animate-spin" size={34} color="var(--accent-indigo)" />
+        <div style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
+          Loading D-SAFE canonical research benchmark (N = 1,679)...
         </div>
       </div>
     );
   }
 
-  if (state.error) {
+  if (error) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: '24px' }}>
-        <div className="alert-box alert-warning" style={{ maxWidth: '600px' }}>
-          <AlertCircle size={24} />
+        <div className="alert-box alert-warning" style={{ maxWidth: '560px' }}>
+          <AlertCircle size={22} />
           <div>
-            <strong>Dashboard Data Loading Error:</strong>
-            <p style={{ marginTop: '6px' }}>{state.error}</p>
+            <strong>Dashboard Loading Error:</strong>
+            <p style={{ marginTop: '6px', marginBottom: '10px' }}>{error}</p>
+            <button type="button" className="btn-secondary" onClick={loadAll}>
+              <RefreshCw size={14} /> Retry
+            </button>
           </div>
         </div>
       </div>
@@ -93,27 +123,26 @@ export const App: React.FC = () => {
 
   return (
     <div className="dashboard-container">
-      {/* Sidebar Navigation */}
       <aside className="sidebar">
         <div className="brand-header">
           <div className="brand-title">
-            <Code2 size={22} color="var(--accent-cyan)" />
-            Hindi Lexical Sensitivity
+            <Code2 size={20} color="var(--accent-cyan)" />
+            D-SAFE Hindi XAI
           </div>
           <div className="brand-subtitle">
-            Explanation Stability vs Faithfulness
+            Stability vs Faithfulness (N = 1,679)
           </div>
         </div>
 
         <nav className="nav-menu">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = activeTab === item.id;
             return (
               <button
                 key={item.id}
-                className={`nav-item ${isActive ? 'active' : ''}`}
-                onClick={() => setActiveTab(item.id as Tab)}
+                type="button"
+                className={`nav-item ${activePage === item.id ? 'active' : ''}`}
+                onClick={() => setActivePage(item.id)}
               >
                 <Icon size={17} />
                 <span>{item.label}</span>
@@ -122,55 +151,29 @@ export const App: React.FC = () => {
           })}
         </nav>
 
-        <div className="sidebar-footer">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#34d399', fontWeight: 600 }}>
-            <CheckCircle2 size={13} /> Stages 1–8 Audited
+        <div style={{ marginTop: 'auto', padding: '16px', borderTop: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <button
+            type="button"
+            className="btn-secondary"
+            style={{ width: '100%', justifyContent: 'center', fontSize: '12.5px' }}
+            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+          >
+            {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+            {theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          </button>
+          <div style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center' }}>
+            Data source: {dataSource === 'api' ? 'FastAPI Backend' : 'Canonical Static Bundle'}
           </div>
-          <div>Windows 11 CPU Environment</div>
-          <div style={{ fontFamily: 'var(--font-mono)' }}>SHA-256 Verified</div>
         </div>
       </aside>
 
-      {/* Main Viewport */}
-      <div className="main-viewport">
-        {/* Top Sticky Bar */}
-        <header className="top-bar">
-          <div className="top-title">
-            <span>
-              {navItems.find((n) => n.id === activeTab)?.label}
-            </span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span className="badge badge-muril">google/muril-base-cased</span>
-            <span className="badge badge-xlmr">FacebookAI/xlm-roberta-base</span>
-            <div className="provenance-pill">
-              <CheckCircle2 size={13} /> Audited Data Layer
-            </div>
-          </div>
-        </header>
-
-        {/* Content View */}
-        <main className="content-container">
-          {activeTab === 'overview' && (
-            <ResearchOverview overview={state.overview} tracks={state.tracks} />
-          )}
-          {activeTab === 'explorer' && (
-            <DatasetExplorer data={state.pairMaster} />
-          )}
-          {activeTab === 'tokenization' && (
-            <TokenizationScoring tokenization={state.tokenization} scoring={state.scoring} />
-          )}
-          {activeTab === 'stability' && (
-            <ExplanationStability stability={state.stability} pairMaster={state.pairMaster} />
-          )}
-          {activeTab === 'faithfulness' && (
-            <FaithfulnessLab faithfulness={state.faithfulness} />
-          )}
-          {activeTab === 'findings' && (
-            <FindingsLimitations />
-          )}
-        </main>
-      </div>
+      <main className="main-content">
+        {activePage === 'overview' && <ProjectOverviewPage overview={overview} theme={theme} onNavigate={setActivePage} />}
+        {activePage === 'dataset' && <DatasetPerturbationsPage summary={datasetSummary} samples={samples} theme={theme} />}
+        {activePage === 'tokenization' && <TokenizationAnalysisPage data={tokData} theme={theme} />}
+        {activePage === 'explainability' && <ExplainabilityResultsPage data={stabData} theme={theme} />}
+        {activePage === 'live' && <LiveExperimentLabPage />}
+      </main>
     </div>
   );
 };

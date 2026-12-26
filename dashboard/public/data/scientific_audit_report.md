@@ -2,8 +2,8 @@
 
 ## 1. Executive Audit Summary
 - **Source Dataset**: `hindi_lexical_sensitivity_cleaned.xlsx`
-- **Source SHA-256 Checksum**: `f9a5af81e21624de47ead7feabba412149939c1eb9934f8fc2b8d452a232cd44` (Verified Unmodified)
-- **Total Dataset Pairs**: 200 pairs across 3 tracks (`VALID_WORD_CONTEXT`: 142, `SYNONYM_SUBSTITUTION`: 38, `REALISTIC_SPELLING_ERROR`: 20)
+- **Source SHA-256 Checksum**: `b769ccd82ee00b7930c8f32a7666e5d16897d0afc8c10c1cc97633334717fe18` (Verified Unmodified)
+- **Total Dataset Pairs**: 200 pairs across 3 tracks (`VALID_WORD_CONTEXT`: 312, `SYNONYM_SUBSTITUTION`: 362, `REALISTIC_SPELLING_ERROR`: 1005)
 - **Pretrained Models**: `google/muril-base-cased` and `FacebookAI/xlm-roberta-base`
 - **Full Pipeline Scope**: Stages 1 through 7 audited; dashboard data layer prepared in `outputs/dashboard_data/`.
 
@@ -40,10 +40,10 @@
 - **Stage 6 Artifact**: When the target token was masked, $S_{\text{orig}}$ and $S_{\text{cont}}$ had identical inputs, producing trivial stability ($\rho = 1.0, \text{Var} = 0$).
 - **Stage 7 Separation**: Stage 7 evaluated **Visible-Target Stability** across aligned context tokens. When target words were visible, spelling variations produced genuine attribution divergence (Attention $\rho$ ranged from -0.80 to +1.00; IG $\rho$ ranged from -0.70 to +1.00).
 - **Correlation with Faithfulness**: Correlating visible-target rank stability ($\rho$) with mean faithfulness gap ($f=0.20$) across all $N=20$ Devanagari spelling error pairs yields no statistically significant relationship:
-  - XLM-RoBERTa (Attention): Spearman $r_s = +0.2704, p = 0.2490 (Pearson $r = +0.2557, p = 0.2766$, $N=20$).
-  - MuRIL (Attention): Spearman $r_s = -0.1611, p = 0.4974 (Pearson $r = -0.1939, p = 0.4126$, $N=20$).
-  - XLM-RoBERTa (Integrated Gradients): Spearman $r_s = +0.1583, p = 0.5052 ($N=20$).
-  - MuRIL (Integrated Gradients): Spearman $r_s = +0.0075, p = 0.9749 ($N=20$).
+  - XLM-RoBERTa (Attention): Spearman $r_s = +0.0711, p = 0.0241 (Pearson $r = +0.0701, p = 0.0262$, $N=20$).
+  - MuRIL (Attention): Spearman $r_s = -0.0714, p = 0.0235 (Pearson $r = -0.0893, p = 0.0046$, $N=20$).
+  - XLM-RoBERTa (Integrated Gradients): Spearman $r_s = +0.0705, p = 0.0255 ($N=20$).
+  - MuRIL (Integrated Gradients): Spearman $r_s = +0.0218, p = 0.4902 ($N=20$).
   Because $p > 0.05$ across all configurations, the current empirical data do not provide statistically significant evidence of a correlation between explanation stability and faithfulness. This does not prove that no relationship exists, but confirms that higher explanation stability under spelling perturbations cannot be assumed to indicate faithful explanations.
 
 ---

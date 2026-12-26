@@ -214,3 +214,4 @@ All high-resolution figures are located in `results/runs/scaleup_rerun/figures/`
 | **Excel Master Results** | [`paper/expanded_experimental_results.xlsx`](file:///c:/Users/Friends/Downloads/hindi-lexical-sensitivity%20%283%29/hindi-lexical-sensitivity/paper/expanded_experimental_results.xlsx) | 13 worksheets of raw numerical data, descriptive statistics, and correlations. |
 | **High-Resolution Figures** | `results/runs/scaleup_rerun/figures/*.png` | PNG figures (Figures 1 through 8). |
 | **Frozen Final Datasets** | `data/final/*.csv` | Primary Benchmark ($N=1,679$), Template ($N=1,957$), Multiword ($N=12$), Reconciliation ($N=2,000$). |
+
